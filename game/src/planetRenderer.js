@@ -253,7 +253,7 @@ export function drawPlanetBody(ctx, body, screen, pixelRadius, time, detailLevel
   ctx.save();
   ctx.translate(screen.x, screen.y);
   ctx.shadowColor = type.accent;
-  ctx.shadowBlur = body.rare ? 18 : 9;
+  ctx.shadowBlur = body.rare ? 24 : 14;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.fillStyle = type.dark;
@@ -352,7 +352,7 @@ export function drawClusterBodies(ctx, cluster, camera, time, worldToScreen) {
   }
   for (const body of cluster.bodies) {
     const screen = worldToScreen(body);
-    const pixelRadius = Math.max(body.radius * camera.zoom, camera.zoom < 0.25 ? 16 : 5);
+    const pixelRadius = Math.max(body.radius * camera.zoom, camera.zoom < 0.25 ? 23 : 5);
     drawPlanetBody(ctx, body, screen, pixelRadius, time, detailLevel);
   }
 }
