@@ -67,13 +67,14 @@ function addOpeningLog(game) {
 
 function applyVoyageShot(game) {
   addOpeningLog(game);
-  scanSeveral(game, ['cairnrock', 'brinehome', 'threnody', 'ringed-cress'], 1);
+  scanSeveral(game, ['cairnrock', 'brinehome', 'threnody'], 1);
   game.mission.day = 7.2;
   game.mission.fuel = 61;
   game.mission.credits = 548;
   const cairn = findBodyById(game.cluster, 'cairnrock');
   const brine = findBodyById(game.cluster, 'brinehome');
   const emberline = findBodyById(game.cluster, 'emberline');
+  const ringedCress = findBodyById(game.cluster, 'ringed-cress');
   game.ship.x = 790;
   game.ship.y = 390;
   game.ship.vx = 38;
@@ -88,6 +89,9 @@ function applyVoyageShot(game) {
     { x: game.ship.x, y: game.ship.y },
   ]);
   activateStagedScan(game, cairn, 0.42);
+  game.completeScanForBody(ringedCress, { quiet: false });
+  game.mission.fuel = 61;
+  game.mission.credits = 548;
   prefillExhaustPlume(game.plume, game.ship, 54);
   setCameraPose(game.camera, 400, 80, 0.22);
 }

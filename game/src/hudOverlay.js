@@ -33,6 +33,7 @@ export function collectHudElements() {
     logbookEntries: byId('logbook-entries'),
     scanStatus: byId('scan-status'),
     scanDetail: byId('scan-detail'),
+    scanPanel: byId('scan-panel'),
     scanProgressFill: byId('scan-progress-fill'),
     discoveryCard: byId('discovery-card'),
     cardKicker: byId('card-kicker'),
@@ -119,6 +120,7 @@ export function updateHudOverlay(hud, game) {
   }
   if (hud.cardUntil && time > hud.cardUntil) {
     hud.discoveryCard.classList.remove('visible');
+    if (hud.scanPanel) hud.scanPanel.classList.remove('raised');
     hud.cardUntil = 0;
   }
 }
@@ -129,6 +131,7 @@ export function showDiscoveryCard(hud, body, discovery, reward, time) {
   hud.cardText.textContent = discovery.hint ? `${discovery.text} ${discovery.hint}` : discovery.text;
   hud.cardReward.textContent = `₡${reward} first-discovery credit · ${discovery.rarity}`;
   hud.discoveryCard.classList.add('visible');
+  if (hud.scanPanel) hud.scanPanel.classList.add('raised');
   hud.cardUntil = time + 7.5;
 }
 
