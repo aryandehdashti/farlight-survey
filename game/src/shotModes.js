@@ -122,8 +122,8 @@ function applyRimShot(game) {
   scanSeveral(game, ['cairnrock', 'threnody', 'icebound-vel', 'auric-maw'], 1);
   const radiant = findBodyById(game.cluster, 'radiant-spire');
   const maw = findBodyById(game.cluster, 'auric-maw');
-  game.ship.x = 2500;
-  game.ship.y = 100;
+  game.ship.x = 2700;
+  game.ship.y = 300;
   game.ship.vx = 250;
   game.ship.vy = -92;
   game.ship.heading = Math.atan2(game.ship.vy, game.ship.vx);
@@ -141,7 +141,7 @@ function applyRimShot(game) {
   ]);
   prefillExhaustPlume(game.plume, game.ship, 48);
   appendLogEntry(game.log, 10, 'hazard', 'Auric flare wash ahead: hull plating warm, fuel margins critical.');
-  setCameraPose(game.camera, 2850, -850, 0.24);
+  setCameraPose(game.camera, 2700, -500, 0.24);
 }
 
 function applyLogbookShot(game) {
