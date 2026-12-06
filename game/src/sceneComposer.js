@@ -29,8 +29,11 @@ function drawZoneRings(ctx, camera, worldPointToScreen) {
     ctx.stroke();
     ctx.setLineDash([]);
     if (camera.zoom < 0.28) {
-      ctx.fillStyle = zone.color.replace('0.1', '0.45');
-      ctx.fillText(zone.label, center.x, center.y - radius - 7);
+      const labelY = center.y - radius - 7;
+      if (labelY > 88 && labelY < camera.height - 108) {
+        ctx.fillStyle = zone.color.replace('0.1', '0.45');
+        ctx.fillText(zone.label, center.x, labelY);
+      }
     }
   }
   ctx.restore();
@@ -61,18 +64,21 @@ function drawCourseProjection(ctx, ship, cluster, mission, camera, worldPointToS
   const autoText = `AUTO → ${course.target.name}`;
   const fuelText = demand ? `LEG ${demand.fuelUnits.toFixed(1)} FUEL · ETA +${demand.missionDays.toFixed(1)}D` : '';
   const shortOfFuel = demand && mission && mission.fuel < demand.fuelUnits;
-  ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
-  const labelWidth = Math.max(ctx.measureText(autoText).width, ctx.measureText(fuelText).width) + 18;
-  ctx.fillStyle = 'rgba(2, 8, 20, 0.72)';
+  ctx.font = '900 14px "Segoe UI", system-ui, sans-serif';
+  const labelWidth = Math.max(ctx.measureText(autoText).width, ctx.measureText(fuelText).width) + 24;
+  ctx.fillStyle = 'rgba(2, 8, 20, 0.78)';
   ctx.beginPath();
-  ctx.roundRect(centerX - labelWidth / 2, centerY - 21, labelWidth, 34, 9);
+  ctx.roundRect(centerX - labelWidth / 2, centerY - 27, labelWidth, 45, 10);
   ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 217, 121, 0.18)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(255, 217, 121, 0.95)';
+  ctx.fillStyle = 'rgba(255, 217, 121, 0.96)';
   ctx.fillText(autoText, centerX, centerY - 8);
   ctx.fillStyle = shortOfFuel ? '#ff745f' : '#66f2ff';
-  ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
-  ctx.fillText(shortOfFuel ? `INSUFFICIENT FUEL · ETA +${demand.missionDays.toFixed(1)}D` : fuelText, centerX, centerY + 6);
+  ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(shortOfFuel ? `INSUFFICIENT FUEL · ETA +${demand.missionDays.toFixed(1)}D` : fuelText, centerX, centerY + 11);
   ctx.restore();
 }
 
@@ -96,7 +102,7 @@ function drawInteractionCue(ctx, cluster, ship, camera, time, worldPointToScreen
       ctx.stroke();
     }
   }
-  ctx.font = '900 11px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '900 14px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = body.station ? '#ffd979' : '#66f2ff';
   ctx.fillText(body.station ? 'R DOCK' : 'E SCAN', screen.x, screen.y - radius - 10);
@@ -104,7 +110,7 @@ function drawInteractionCue(ctx, cluster, ship, camera, time, worldPointToScreen
 }
 
 function drawContractDeadlineBeacons(ctx, board, cluster, mission, camera, worldPointToScreen) {
-  if (!board || !mission) return;
+  if (!board || !mission || camera.zoom >= 0.25) return;
   const markers = contractDeadlineMarkers(board, cluster);
   ctx.save();
   for (const marker of markers) {
@@ -115,31 +121,31 @@ function drawContractDeadlineBeacons(ctx, board, cluster, mission, camera, world
     const verticalSign = upwardY < 92 ? 1 : -1;
     const x = screen.x + horizontalSign * (orbit * 0.68 + 13);
     const y = screen.y + verticalSign * (orbit * 0.68 + 9);
-    if (x < 22 || x > camera.width - 22 || y < 24 || y > camera.height - 24) continue;
+    if (x < 28 || x > camera.width - 28 || y < 30 || y > camera.height - 30) continue;
     const remaining = Math.max(0, marker.contract.deadline - mission.day);
     const urgency = Math.max(0, Math.min(1, remaining / 10));
     ctx.fillStyle = 'rgba(2, 8, 20, 0.78)';
     ctx.beginPath();
-    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.arc(x, y, 16, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 217, 121, 0.26)';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(255, 217, 121, 0.3)';
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.arc(x, y, 13.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = urgency < 0.25 ? '#ff745f' : '#ffd979';
     ctx.beginPath();
-    ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * urgency);
+    ctx.arc(x, y, 13.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * urgency);
     ctx.stroke();
     ctx.fillStyle = urgency < 0.25 ? '#ff9b88' : '#ffe48a';
-    ctx.font = '900 8.5px "Segoe UI", system-ui, sans-serif';
+    ctx.font = '900 10.5px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`D${marker.contract.deadline}`, x, y + 0.5);
     ctx.textBaseline = 'alphabetic';
-    ctx.font = '800 9px "Segoe UI", system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(255, 228, 138, 0.86)';
-    ctx.fillText(`${marker.contract.progress}/${marker.contract.target.count}`, x, y + 22);
+    ctx.font = '900 10px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255, 228, 138, 0.9)';
+    ctx.fillText(`${marker.contract.progress}/${marker.contract.target.count}`, x, y + 26);
   }
   ctx.restore();
 }
@@ -170,10 +176,19 @@ function drawShipHazardStress(ctx, ship, hazard, camera, time, worldPointToScree
     ctx.closePath();
     ctx.fill();
   }
-  ctx.font = '900 10px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'center';
+  const hazardLabel = 'HULL EROSION';
+  const labelWidth = ctx.measureText(hazardLabel).width + 16;
+  const side = screen.x > camera.width * 0.58 ? -1 : 1;
+  const labelX = screen.x + side * (radius + labelWidth / 2 + 9);
+  const labelY = screen.y - radius * 0.28;
+  ctx.fillStyle = 'rgba(2, 8, 20, 0.74)';
+  ctx.beginPath();
+  ctx.roundRect(labelX - labelWidth / 2, labelY - 12, labelWidth, 22, 8);
+  ctx.fill();
   ctx.fillStyle = '#ff9b88';
-  ctx.fillText('HULL EROSION', screen.x, screen.y - radius - 9);
+  ctx.fillText(hazardLabel, labelX, labelY + 4);
   ctx.restore();
 }
 

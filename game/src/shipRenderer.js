@@ -82,7 +82,7 @@ export function drawExhaustPlume(ctx, camera, plume, worldToScreen) {
 
 export function drawSurveySkiff(ctx, ship, camera, time, worldToScreen) {
   const screen = worldToScreen(ship);
-  const size = clamp(16 + camera.zoom * 28, 18, 42);
+  const size = clamp(20 + camera.zoom * 30, 23, 46);
   const thrust = clamp(ship.thrustVisual, 0, 1);
   ctx.save();
   ctx.translate(screen.x, screen.y);
