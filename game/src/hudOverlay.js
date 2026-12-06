@@ -10,6 +10,7 @@ import { formatMissionDay } from './spaceMath.js';
 export function collectHudElements() {
   const byId = (id) => document.getElementById(id);
   return {
+    fuelCell: byId('fuel-cell'),
     fuelValue: byId('fuel-value'),
     fuelBarFill: byId('fuel-bar-fill'),
     creditsValue: byId('credits-value'),
@@ -58,6 +59,7 @@ export function updateHudOverlay(hud, game) {
   const fuelRatio = mission.fuel / mission.maxFuel;
   hud.fuelValue.textContent = `${Math.round(mission.fuel)}`;
   hud.fuelValue.classList.toggle('warning', isFuelCritical(mission));
+  hud.fuelCell.classList.toggle('critical', isFuelCritical(mission));
   hud.fuelBarFill.style.transform = `scaleX(${Math.max(0, Math.min(1, fuelRatio))})`;
   hud.creditsValue.textContent = `₡${Math.round(mission.credits)}`;
   hud.dayValue.textContent = formatMissionDay(mission.day);
@@ -84,12 +86,12 @@ export function updateHudOverlay(hud, game) {
   } else if (nearest && nearest.distance <= nearest.body.scanRadius) {
     hud.scanStatus.textContent = `IN ORBIT: press E to scan ${nearest.body.name}`;
     hud.scanDetail.textContent = nearest.body.station ? 'Station traffic can be scanned for rumors; press R or DOCK to refuel.' : 'A complete sweep pays first-discovery credit and writes the logbook.';
-  } else if (ship.autopilot) {
-    hud.scanStatus.textContent = `Autopilot burn: ${ship.autopilot.label}`;
-    hud.scanDetail.textContent = 'Fuel and mission time are being spent; brake manually with SPACE to cancel drift.';
   } else if (hazard) {
     hud.scanStatus.textContent = `HAZARD: ${hazard.label}`;
     hud.scanDetail.textContent = 'Hull and fuel are being eroded. Leave the marked zone or pay for repairs later.';
+  } else if (ship.autopilot) {
+    hud.scanStatus.textContent = `Autopilot burn: ${ship.autopilot.label}`;
+    hud.scanDetail.textContent = 'Fuel and mission time are being spent; brake manually with SPACE to cancel drift.';
   } else {
     hud.scanStatus.textContent = 'Click a planet to set course · enter its ring and press E';
     hud.scanDetail.textContent = 'Fuel and time shape every route; deep-rim scans pay more but contracts expire.';

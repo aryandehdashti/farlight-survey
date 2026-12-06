@@ -9,14 +9,14 @@ export function drawHazardZones(ctx, hazards, camera, time, worldToScreen) {
     const pulse = 0.5 + 0.5 * Math.sin((time + hazard.phase) * (Math.PI * 2) / hazard.period);
     ctx.save();
     const gradient = ctx.createRadialGradient(screen.x, screen.y, radius * 0.12, screen.x, screen.y, radius);
-    gradient.addColorStop(0, `${hazard.color}22`);
-    gradient.addColorStop(0.65, `${hazard.color}12`);
+    gradient.addColorStop(0, `${hazard.color}38`);
+    gradient.addColorStop(0.65, `${hazard.color}1e`);
     gradient.addColorStop(1, `${hazard.color}00`);
     ctx.fillStyle = gradient;
     ctx.beginPath();
     ctx.arc(screen.x, screen.y, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = hazard.kind === 'flare' ? `rgba(255, 111, 74, ${0.2 + pulse * 0.32})` : `rgba(216, 200, 255, ${0.16 + pulse * 0.2})`;
+    ctx.strokeStyle = hazard.kind === 'flare' ? `rgba(255, 111, 74, ${0.32 + pulse * 0.38})` : `rgba(216, 200, 255, ${0.24 + pulse * 0.28})`;
     ctx.lineWidth = Math.max(1, 2.5 * camera.zoom);
     ctx.setLineDash(hazard.kind === 'flare' ? [18, 12] : [5, 9]);
     ctx.lineDashOffset = time * (hazard.kind === 'flare' ? 28 : 9);

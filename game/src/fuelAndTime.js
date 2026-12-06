@@ -1,5 +1,19 @@
 import { clamp } from './spaceMath.js';
 
+export function estimateRouteDemand(ship, target) {
+  if (!target) return null;
+  const distance = Math.hypot(target.x - ship.x, target.y - ship.y);
+  const cruiseSeconds = distance / 360;
+  const maneuverFactor = 1.35;
+  return {
+    distance,
+    fuelUnits: 0.35 + cruiseSeconds * ROUTE_DECISION_FUEL_BURN_RATE * maneuverFactor,
+    missionDays: distance / 1250,
+  };
+}
+
+const ROUTE_DECISION_FUEL_BURN_RATE = 0.42;
+
 export function createMissionState() {
   return {
     fuel: 100,
@@ -19,7 +33,7 @@ export function createMissionState() {
 }
 
 export function spendFuelForBurn(mission, thrustPower, dt) {
-  const requested = Math.max(0, thrustPower) * dt * 0.034;
+  const requested = Math.max(0, thrustPower) * dt * ROUTE_DECISION_FUEL_BURN_RATE;
   if (requested <= 0 || mission.fuel <= 0) return 0;
   const spent = Math.min(mission.fuel, requested);
   mission.fuel = clamp(mission.fuel - spent, 0, mission.maxFuel);

@@ -84,6 +84,12 @@
     text-shadow: 0 0 12px rgba(102, 242, 255, 0.2);
   }
   .resource-value.warning { color: var(--danger); text-shadow: 0 0 14px rgba(255, 116, 95, 0.65); }
+  #fuel-cell.critical {
+    border-radius: 10px;
+    background: rgba(255, 116, 95, 0.12);
+    box-shadow: inset 0 0 0 1px rgba(255, 116, 95, 0.34), 0 0 18px rgba(255, 116, 95, 0.18);
+  }
+  #fuel-cell.critical .resource-label { color: #ff9b88; }
   #fuel-bar {
     width: 92px;
     height: 6px;
@@ -448,7 +454,7 @@
 <canvas id="game" aria-label="Farlight Survey: fly a survey skiff through a star cluster, scan planets, manage fuel and log discoveries"></canvas>
 <div id="hud">
   <div id="resource-strip" class="hud-panel" aria-label="Mission resources">
-    <div class="resource-cell"><span class="resource-label">Fuel</span><span id="fuel-value" class="resource-value">100</span><span id="fuel-bar"><span id="fuel-bar-fill"></span></span></div>
+    <div id="fuel-cell" class="resource-cell"><span class="resource-label">Fuel</span><span id="fuel-value" class="resource-value">100</span><span id="fuel-bar"><span id="fuel-bar-fill"></span></span></div>
     <div class="resource-cell"><span class="resource-label">Credits</span><span id="credits-value" class="resource-value">₡165</span></div>
     <div class="resource-cell"><span class="resource-label">Mission</span><span id="day-value" class="resource-value">Day 1</span></div>
     <div class="resource-cell"><span class="resource-label">Deadline</span><span id="deadline-value" class="resource-value">D8</span></div>

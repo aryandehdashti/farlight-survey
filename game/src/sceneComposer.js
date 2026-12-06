@@ -1,3 +1,5 @@
+import { contractDeadlineMarkers } from './contracts.js';
+import { estimateRouteDemand } from './fuelAndTime.js';
 import { drawHazardZones } from './hazardZones.js';
 import { drawCentralStar, drawNebulaBackdrop } from './nebulaBackdrop.js';
 import { drawClusterBodies } from './planetRenderer.js';
@@ -34,13 +36,14 @@ function drawZoneRings(ctx, camera, worldPointToScreen) {
   ctx.restore();
 }
 
-function drawCourseProjection(ctx, ship, cluster, camera, worldPointToScreen) {
+function drawCourseProjection(ctx, ship, cluster, mission, camera, worldPointToScreen) {
   const course = predictedCoursePoint(ship, cluster);
   if (!course) return;
   const shipScreen = worldPointToScreen(ship);
   const targetScreen = worldPointToScreen(course.target);
+  const demand = estimateRouteDemand(ship, course.target);
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 217, 121, 0.58)';
+  ctx.strokeStyle = 'rgba(255, 217, 121, 0.68)';
   ctx.lineWidth = Math.max(1, 1.6 * camera.zoom + 0.3);
   ctx.setLineDash([10, 8]);
   ctx.beginPath();
@@ -48,13 +51,28 @@ function drawCourseProjection(ctx, ship, cluster, camera, worldPointToScreen) {
   ctx.lineTo(targetScreen.x, targetScreen.y);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = 'rgba(255, 217, 121, 0.86)';
+  ctx.fillStyle = 'rgba(255, 217, 121, 0.9)';
   ctx.beginPath();
   ctx.arc(targetScreen.x, targetScreen.y, 4, 0, Math.PI * 2);
   ctx.fill();
+
+  const centerX = (shipScreen.x + targetScreen.x) / 2;
+  const centerY = (shipScreen.y + targetScreen.y) / 2;
+  const autoText = `AUTO → ${course.target.name}`;
+  const fuelText = demand ? `LEG ${demand.fuelUnits.toFixed(1)} FUEL · ETA +${demand.missionDays.toFixed(1)}D` : '';
+  const shortOfFuel = demand && mission && mission.fuel < demand.fuelUnits;
   ctx.font = '800 11px "Segoe UI", system-ui, sans-serif';
+  const labelWidth = Math.max(ctx.measureText(autoText).width, ctx.measureText(fuelText).width) + 18;
+  ctx.fillStyle = 'rgba(2, 8, 20, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(centerX - labelWidth / 2, centerY - 21, labelWidth, 34, 9);
+  ctx.fill();
   ctx.textAlign = 'center';
-  ctx.fillText(`AUTO → ${course.target.name}`, (shipScreen.x + targetScreen.x) / 2, (shipScreen.y + targetScreen.y) / 2 - 8);
+  ctx.fillStyle = 'rgba(255, 217, 121, 0.95)';
+  ctx.fillText(autoText, centerX, centerY - 8);
+  ctx.fillStyle = shortOfFuel ? '#ff745f' : '#66f2ff';
+  ctx.font = '800 10px "Segoe UI", system-ui, sans-serif';
+  ctx.fillText(shortOfFuel ? `INSUFFICIENT FUEL · ETA +${demand.missionDays.toFixed(1)}D` : fuelText, centerX, centerY + 6);
   ctx.restore();
 }
 
@@ -85,8 +103,82 @@ function drawInteractionCue(ctx, cluster, ship, camera, time, worldPointToScreen
   ctx.restore();
 }
 
+function drawContractDeadlineBeacons(ctx, board, cluster, mission, camera, worldPointToScreen) {
+  if (!board || !mission) return;
+  const markers = contractDeadlineMarkers(board, cluster);
+  ctx.save();
+  for (const marker of markers) {
+    const screen = worldPointToScreen(marker.body);
+    const orbit = Math.max(28, marker.body.scanRadius * camera.zoom);
+    const horizontalSign = screen.x > camera.width - 180 ? -1 : 1;
+    const upwardY = screen.y - orbit * 0.68 - 9;
+    const verticalSign = upwardY < 92 ? 1 : -1;
+    const x = screen.x + horizontalSign * (orbit * 0.68 + 13);
+    const y = screen.y + verticalSign * (orbit * 0.68 + 9);
+    if (x < 22 || x > camera.width - 22 || y < 24 || y > camera.height - 24) continue;
+    const remaining = Math.max(0, marker.contract.deadline - mission.day);
+    const urgency = Math.max(0, Math.min(1, remaining / 10));
+    ctx.fillStyle = 'rgba(2, 8, 20, 0.78)';
+    ctx.beginPath();
+    ctx.arc(x, y, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 217, 121, 0.26)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(x, y, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = urgency < 0.25 ? '#ff745f' : '#ffd979';
+    ctx.beginPath();
+    ctx.arc(x, y, 11, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * urgency);
+    ctx.stroke();
+    ctx.fillStyle = urgency < 0.25 ? '#ff9b88' : '#ffe48a';
+    ctx.font = '900 8.5px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`D${marker.contract.deadline}`, x, y + 0.5);
+    ctx.textBaseline = 'alphabetic';
+    ctx.font = '800 9px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255, 228, 138, 0.86)';
+    ctx.fillText(`${marker.contract.progress}/${marker.contract.target.count}`, x, y + 22);
+  }
+  ctx.restore();
+}
+
+function drawShipHazardStress(ctx, ship, hazard, camera, time, worldPointToScreen) {
+  if (!hazard) return;
+  const screen = worldPointToScreen(ship);
+  const pulse = 0.5 + 0.5 * Math.sin(time * 8);
+  const radius = 27 + pulse * 6 + camera.zoom * 8;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 116, 95, ${0.38 + pulse * 0.32})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([7, 6]);
+  ctx.lineDashOffset = -time * 20;
+  ctx.beginPath();
+  ctx.arc(screen.x, screen.y, radius, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(255, 116, 95, ${0.55 + pulse * 0.25})`;
+  for (let i = 0; i < 6; i += 1) {
+    const angle = time * 1.7 + i * Math.PI / 3;
+    const x = screen.x + Math.cos(angle) * radius;
+    const y = screen.y + Math.sin(angle) * radius;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(angle) * 5, y + Math.sin(angle) * 5);
+    ctx.lineTo(x + Math.cos(angle + 2.2) * 4, y + Math.sin(angle + 2.2) * 4);
+    ctx.lineTo(x + Math.cos(angle - 2.2) * 4, y + Math.sin(angle - 2.2) * 4);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.font = '900 10px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff9b88';
+  ctx.fillText('HULL EROSION', screen.x, screen.y - radius - 9);
+  ctx.restore();
+}
+
 export function drawExplorationScene(ctx, scene) {
-  const { camera, cluster, backdrop, ship, trail, plume, scan, time } = scene;
+  const { camera, cluster, backdrop, ship, trail, plume, scan, board, mission, hazard, time } = scene;
   const worldPointToScreen = (point) => worldToScreen(camera, point);
   drawNebulaBackdrop(ctx, camera, backdrop, time, worldPointToScreen);
   drawZoneRings(ctx, camera, worldPointToScreen);
@@ -94,9 +186,11 @@ export function drawExplorationScene(ctx, scene) {
   drawCentralStar(ctx, cluster, camera, time, worldPointToScreen);
   drawClusterBodies(ctx, cluster, camera, time, worldPointToScreen);
   drawRouteTrail(ctx, camera, trail, worldPointToScreen);
-  drawCourseProjection(ctx, ship, cluster, camera, worldPointToScreen);
+  drawCourseProjection(ctx, ship, cluster, mission, camera, worldPointToScreen);
+  drawContractDeadlineBeacons(ctx, board, cluster, mission, camera, worldPointToScreen);
   drawScanSweep(ctx, scan, ship, cluster, time, worldPointToScreen);
   drawExhaustPlume(ctx, camera, plume, worldPointToScreen);
   drawSurveySkiff(ctx, ship, camera, time, worldPointToScreen);
+  drawShipHazardStress(ctx, ship, hazard, camera, time, worldPointToScreen);
   drawInteractionCue(ctx, cluster, ship, camera, time, worldPointToScreen);
 }

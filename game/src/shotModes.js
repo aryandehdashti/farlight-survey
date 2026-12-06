@@ -67,28 +67,29 @@ function addOpeningLog(game) {
 
 function applyVoyageShot(game) {
   addOpeningLog(game);
-  scanSeveral(game, ['cairnrock', 'brinehome', 'verdant-mote', 'threnody'], 1);
+  scanSeveral(game, ['cairnrock', 'brinehome', 'threnody', 'ringed-cress'], 1);
   game.mission.day = 7.2;
   game.mission.fuel = 61;
   game.mission.credits = 548;
   const cairn = findBodyById(game.cluster, 'cairnrock');
   const brine = findBodyById(game.cluster, 'brinehome');
-  const threnody = findBodyById(game.cluster, 'threnody');
-  game.ship.x = 730;
-  game.ship.y = 720;
-  game.ship.vx = 190;
-  game.ship.vy = 42;
+  const emberline = findBodyById(game.cluster, 'emberline');
+  game.ship.x = 790;
+  game.ship.y = 390;
+  game.ship.vx = 38;
+  game.ship.vy = -205;
   game.ship.heading = Math.atan2(game.ship.vy, game.ship.vx);
-  game.ship.thrustVisual = 0.82;
-  setCourseToBody(game.ship, threnody);
+  game.ship.thrustVisual = 0.86;
+  setCourseToBody(game.ship, emberline);
   primeRouteThrough(game.trail, [
     { x: -900, y: 520 },
     { x: cairn.x, y: cairn.y },
     { x: brine.x, y: brine.y },
-    { x: 730, y: 720 },
+    { x: game.ship.x, y: game.ship.y },
   ]);
-  prefillExhaustPlume(game.plume, game.ship, 44);
-  setCameraPose(game.camera, 0, -380, 0.142);
+  activateStagedScan(game, cairn, 0.42);
+  prefillExhaustPlume(game.plume, game.ship, 54);
+  setCameraPose(game.camera, 400, 80, 0.22);
 }
 
 function applyScanShot(game) {
@@ -136,37 +137,38 @@ function applyRimShot(game) {
   ]);
   prefillExhaustPlume(game.plume, game.ship, 48);
   appendLogEntry(game.log, 10, 'hazard', 'Auric flare wash ahead: hull plating warm, fuel margins critical.');
-  setCameraPose(game.camera, 2830, -650, 0.28);
+  setCameraPose(game.camera, 2850, -850, 0.24);
 }
 
 function applyLogbookShot(game) {
   addOpeningLog(game);
   scanSeveral(game, ['cairnrock', 'brinehome', 'verdant-mote'], 1);
   scanSeveral(game, ['threnody', 'icebound-vel', 'ringed-cress'], 1);
-  scanSeveral(game, ['auric-maw', 'night-bloom', 'cindersleeve', 'glasswake'], 1);
+  scanSeveral(game, ['auric-maw', 'night-bloom', 'glasswake'], 1);
   scanSeveral(game, ['outer-pale'], 1);
+  const cinder = findBodyById(game.cluster, 'cindersleeve');
+  const glasswake = findBodyById(game.cluster, 'glasswake');
+  const stormcrown = findBodyById(game.cluster, 'stormcrown');
+  const ringed = findBodyById(game.cluster, 'ringed-cress');
   game.mission.day = 18.6;
-  game.mission.fuel = 42;
-  game.mission.hull = 78;
+  game.mission.fuel = 31;
+  game.mission.hull = 58;
   game.mission.credits = 1088;
-  game.ship.x = -260;
-  game.ship.y = -1560;
-  game.ship.vx = 80;
-  game.ship.vy = 210;
-  game.ship.heading = Math.atan2(game.ship.vy, game.ship.vx);
-  game.ship.thrustVisual = 0.48;
+  placeShipNear(game, cinder, 24, 0.74, 132);
+  game.ship.thrustVisual = 0.72;
   primeRouteThrough(game.trail, [
     { x: -900, y: 520 },
-    { x: 820, y: 220 },
-    { x: 405, y: 1110 },
-    { x: -1130, y: -520 },
-    { x: -720, y: -1970 },
-    { x: 620, y: -3180 },
-    { x: -260, y: -1560 },
+    { x: ringed.x, y: ringed.y },
+    { x: glasswake.x, y: glasswake.y },
+    { x: stormcrown.x, y: stormcrown.y },
+    { x: cinder.x, y: cinder.y },
+    { x: game.ship.x, y: game.ship.y },
   ]);
-  prefillExhaustPlume(game.plume, game.ship, 34);
+  game.completeScanForBody(cinder, { quiet: false });
+  activateStagedScan(game, cinder, 0.36);
+  prefillExhaustPlume(game.plume, game.ship, 46);
   appendLogEntry(game.log, 18, 'system', `Career projection updated: retirement score ${Math.round(game.mission.credits + game.mission.discoveries * 85)} and rising.`);
-  setCameraPose(game.camera, -160, -620, 0.19);
+  setCameraPose(game.camera, -2900, 900, 0.26);
 }
 
 export function applyShotMode(mode, game) {

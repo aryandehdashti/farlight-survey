@@ -352,7 +352,7 @@ export function drawClusterBodies(ctx, cluster, camera, time, worldToScreen) {
   }
   for (const body of cluster.bodies) {
     const screen = worldToScreen(body);
-    const pixelRadius = Math.max(body.radius * camera.zoom, camera.zoom < 0.25 ? 9 : 5);
+    const pixelRadius = Math.max(body.radius * camera.zoom, camera.zoom < 0.25 ? 16 : 5);
     drawPlanetBody(ctx, body, screen, pixelRadius, time, detailLevel);
   }
 }

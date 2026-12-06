@@ -59,6 +59,34 @@ export function createContractBoard(cluster, seedText) {
   };
 }
 
+export function contractAppliesToBody(contract, body) {
+  if (contract.matcher === 'zone-count') {
+    return body.zone === contract.target.zone && !body.station;
+  }
+  if (contract.matcher === 'rim-count') {
+    return (body.zone === 'rim' || body.zone === 'deep') && !body.station;
+  }
+  if (contract.matcher === 'specific-body') {
+    return body.id === contract.target.bodyId;
+  }
+  return false;
+}
+
+export function contractDeadlineMarkers(board, cluster) {
+  const markers = [];
+  const claimed = new Set();
+  for (const contract of board.active) {
+    if (contract.status !== 'active') continue;
+    for (const body of cluster.bodies) {
+      if (claimed.has(body.id) || contract.countedBodyIds.includes(body.id) || body.fullyScanned) continue;
+      if (!contractAppliesToBody(contract, body)) continue;
+      claimed.add(body.id);
+      markers.push({ contract, body });
+    }
+  }
+  return markers.slice(0, 9);
+}
+
 function contractAcceptsScan(contract, body, discovery) {
   if (contract.matcher === 'zone-count') {
     return body.zone === contract.target.zone && !body.station && !contract.countedBodyIds.includes(body.id);

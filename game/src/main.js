@@ -261,6 +261,9 @@ function frame(now) {
     trail,
     plume,
     scan,
+    board,
+    mission,
+    hazard: game.hazard,
     time: game.time,
   });
   updateHudOverlay(hud, {
