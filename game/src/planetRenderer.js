@@ -19,6 +19,64 @@ function clipPlanetDisc(ctx, radius) {
   ctx.clip();
 }
 
+function hexAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+function shadeSphereTerminator(ctx, radius) {
+  const intensity = Math.min(1, Math.max(0.3, (radius - 16) / 42));
+  const lx = -radius * 2.3;
+  const ly = -radius * 2.5;
+  const shadow = ctx.createRadialGradient(lx, ly, radius * 0.15, lx, ly, radius * 5.6);
+  shadow.addColorStop(0, 'rgba(2, 4, 10, 0)');
+  shadow.addColorStop(0.42, 'rgba(2, 4, 10, 0)');
+  shadow.addColorStop(0.56, `rgba(2, 4, 10, ${0.1 * intensity})`);
+  shadow.addColorStop(0.68, `rgba(2, 4, 10, ${0.26 * intensity})`);
+  shadow.addColorStop(0.8, `rgba(1, 3, 8, ${0.55 * intensity})`);
+  shadow.addColorStop(0.92, `rgba(1, 2, 6, ${0.88 * intensity})`);
+  shadow.addColorStop(1, `rgba(0, 1, 4, ${0.95 * intensity})`);
+  ctx.fillStyle = shadow;
+  ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+  const highlight = ctx.createRadialGradient(-radius * 0.4, -radius * 0.44, 0, -radius * 0.4, -radius * 0.44, radius * 0.72);
+  highlight.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+  highlight.addColorStop(0.5, 'rgba(255, 255, 255, 0.05)');
+  highlight.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = highlight;
+  ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+}
+
+function atmosphereRimLight(ctx, radius, type) {
+  const rim = ctx.createRadialGradient(0, 0, radius * 0.62, 0, 0, radius);
+  rim.addColorStop(0, hexAlpha(type.light, 0));
+  rim.addColorStop(0.82, hexAlpha(type.light, 0.08));
+  rim.addColorStop(0.95, hexAlpha(type.light, 0.3));
+  rim.addColorStop(1, hexAlpha(type.light, 0.5));
+  ctx.fillStyle = rim;
+  ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
+}
+
+function drawCloudWisps(ctx, body, radius, count) {
+  ctx.save();
+  for (let i = 0; i < count; i += 1) {
+    const x = (seededUnit(body, i + 130) - 0.5) * radius * 1.3;
+    const y = (seededUnit(body, i + 150) - 0.5) * radius * 1.3;
+    const w = radius * (0.3 + seededUnit(body, i + 170) * 0.38);
+    const h = radius * (0.05 + seededUnit(body, i + 190) * 0.06);
+    const rot = (seededUnit(body, i + 210) - 0.5) * 0.7;
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.13 + seededUnit(body, i + 230) * 0.16})`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, w, h, rot, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(x + w * 0.3, y - h * 0.6, w * 0.55, h * 0.8, rot + 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawCrateredBody(ctx, body, radius) {
   const type = typeDefinition(body.type);
   ctx.fillStyle = planetGradient(ctx, radius, type);
@@ -64,15 +122,26 @@ function drawGasBody(ctx, body, radius) {
   const type = typeDefinition(body.type);
   ctx.fillStyle = planetGradient(ctx, radius, type);
   ctx.fillRect(-radius, -radius, radius * 2, radius * 2);
-  for (let i = -5; i <= 5; i += 1) {
-    const y = (i / 6) * radius;
-    const height = radius * (0.12 + seededUnit(body, i + 20) * 0.1);
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 224, 161, 0.25)' : 'rgba(91, 43, 37, 0.28)';
-    ctx.fillRect(-radius, y - height / 2, radius * 2, height);
+  for (let i = -7; i <= 7; i += 1) {
+    const yBase = (i / 8) * radius;
+    const height = radius * (0.09 + seededUnit(body, i + 20) * 0.09);
+    const wobble = (seededUnit(body, i + 55) - 0.5) * radius * 0.14;
+    ctx.fillStyle = i % 2 === 0 ? hexAlpha(type.light, 0.3) : hexAlpha(type.dark, 0.34);
+    ctx.beginPath();
+    ctx.moveTo(-radius, yBase - height / 2);
+    ctx.bezierCurveTo(-radius * 0.4, yBase - height / 2 + wobble, radius * 0.4, yBase - height / 2 - wobble, radius, yBase - height / 2 + wobble * 0.4);
+    ctx.lineTo(radius, yBase + height / 2 + wobble * 0.4);
+    ctx.bezierCurveTo(radius * 0.4, yBase + height / 2 - wobble, -radius * 0.4, yBase + height / 2 + wobble, -radius, yBase + height / 2);
+    ctx.closePath();
+    ctx.fill();
   }
-  ctx.fillStyle = 'rgba(255, 246, 205, 0.32)';
+  ctx.fillStyle = hexAlpha(type.light, 0.4);
   ctx.beginPath();
-  ctx.ellipse(radius * 0.22, radius * 0.12, radius * 0.24, radius * 0.1, -0.2, 0, Math.PI * 2);
+  ctx.ellipse(radius * 0.22, radius * 0.12, radius * 0.26, radius * 0.11, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = hexAlpha(type.dark, 0.3);
+  ctx.beginPath();
+  ctx.ellipse(radius * 0.24, radius * 0.13, radius * 0.17, radius * 0.07, -0.2, 0, Math.PI * 2);
   ctx.fill();
 }
 
@@ -262,6 +331,7 @@ export function drawPlanetBody(ctx, body, screen, pixelRadius, time, detailLevel
 
   ctx.save();
   clipPlanetDisc(ctx, radius);
+  let spherical = true;
   if (body.type === 'cratered') drawCrateredBody(ctx, body, radius);
   else if (body.type === 'ice') drawIceBody(ctx, body, radius);
   else if (body.type === 'gas') drawGasBody(ctx, body, radius);
@@ -270,10 +340,16 @@ export function drawPlanetBody(ctx, body, screen, pixelRadius, time, detailLevel
   else if (body.type === 'forest') drawForestBody(ctx, body, radius);
   else if (body.type === 'desert') drawDesertBody(ctx, body, radius);
   else if (body.type === 'shattered') drawShatteredBody(ctx, body, radius);
-  else if (body.type === 'station') drawStationBody(ctx, body, radius, time);
-  else if (body.type === 'derelict') drawDerelictBody(ctx, body, radius);
+  else if (body.type === 'station') { drawStationBody(ctx, body, radius, time); spherical = false; }
+  else if (body.type === 'derelict') { drawDerelictBody(ctx, body, radius); spherical = false; }
   else if (body.type === 'comet') drawCometBody(ctx, body, radius);
-  else drawAnomalyBody(ctx, body, radius, time);
+  else { drawAnomalyBody(ctx, body, radius, time); spherical = false; }
+  if (spherical) {
+    if (body.type === 'ocean' || body.type === 'forest') drawCloudWisps(ctx, body, radius, 7);
+    if (body.type === 'desert' || body.type === 'ice') drawCloudWisps(ctx, body, radius, 4);
+    shadeSphereTerminator(ctx, radius);
+    atmosphereRimLight(ctx, radius, type);
+  }
   ctx.restore();
 
   if (body.type === 'gas') {
